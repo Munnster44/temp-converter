@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#0b3a66"/>
+
+  <meta name="application-name" content="KCF Temperature Converter">
+  <meta name="author" content="Glen Carruthers">
+  <meta name="copyright" content="© 2026 Glen Carruthers. All rights reserved.">
+
+  <title>KCF Temp Converter PWA — K C F</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    :root{
+      --bg:#f4f6f8;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --brand:#0b3a66;
+      --soft:#e2e8f0;
+      --good:#16a34a;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:var(--bg); color:var(--text);
+      min-height:100vh; display:flex; align-items:center; justify-content:center;
+      padding:16px;
+    }
+    .wrap{width:min(820px, 100%)}
+    header{
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:14px;
+    }
+    .title{display:flex; gap:10px; align-items:center;}
+    .logo{
+      width:44px; height:44px; border-radius:12px;
+      background: linear-gradient(135deg, var(--brand), #0ea5e9);
+      display:flex; align-items:center; justify-content:center;
+      color:white; font-weight:900;
+      box-shadow: 0 8px 20px rgba(11,58,102,.18);
+      user-select:none;
+      letter-spacing:.08em;
+      font-size:14px;
+    }
+    h1{font-size:20px; margin:0}
+    .sub{font-size:13px; color:var(--muted); margin-top:2px}
+    .langBtn{
+      border:1px solid var(--soft);
+      background:var(--card);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:700;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:14px;
+    }
+    @media (max-width: 820px){
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--soft);
+      border-radius:16px;
+      padding:16px;
+      box-shadow: 0 12px 30px rgba(2,6,23,.06);
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .row > *{flex:1}
+    label{font-size:12px; color:var(--muted); display:block; margin-bottom:6px}
+    input, select, button{
+      width:100%;
+      padding:12px 12px;
+      border-radius:12px;
+      border:1px solid var(--soft);
+      background:#fff;
+      font-size:16px;
+      outline:none;
+    }
+    input:focus, select:focus{
+      border-color:#93c5fd;
+      box-shadow:0 0 0 4px rgba(59,130,246,.12)
+    }
+    button{
+      cursor:pointer;
+      font-weight:700;
+      background:var(--brand);
+      color:white;
+      border:none;
+    }
+    button.secondary{
+      background:#ffffff;
+      color:var(--text);
+      border:1px solid var(--soft);
+    }
+    button.ghost{
+      background:transparent;
+      border:1px dashed var(--soft);
+      color:var(--muted);
+    }
+    .pill{
+      display:inline-flex; gap:8px; align-items:center;
+      padding:8px 10px; border-radius:999px;
+      background:#f1f5f9; border:1px solid var(--soft);
+      font-size:12px; color:var(--muted);
+    }
+    .resultBox{
+      margin-top:12px;
+      padding:14px;
+      border-radius:14px;
+      border:1px solid var(--soft);
+      background:#fbfdff;
+    }
+    .big{
+      font-size:22px; font-weight:900; margin:0 0 6px 0;
+      word-break:break-word;
+    }
+    .small{
+      font-size:13px; color:var(--muted); margin:0;
+      word-break:break-word;
+    }
+    .hint{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.35}
+    footer{
+      margin-top:12px; color:var(--muted); font-size:12px;
+      display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .toast{
+      position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+      background:#111827; color:#fff; padding:10px 12px; border-radius:999px;
+      font-size:13px; opacity:0; pointer-events:none;
+      transition:opacity .2s ease;
+    }
+    .toast.show{opacity:1}
+    .note{font-size:12px; color:var(--muted); margin-top:8px;}
+    .historyList{
+      display:flex; flex-direction:column; gap:8px; margin-top:10px;
+      max-height:340px; overflow:auto; padding-right:4px;
+    }
+    .histItem{
+      border:1px solid var(--soft);
+      background:#fff;
+      border-radius:12px;
+      padding:10px;
+      cursor:pointer;
+    }
+    .histTop{display:flex; justify-content:space-between; gap:8px; align-items:center}
+    .histMain{font-weight:800}
+    .histMeta{font-size:12px; color:var(--muted)}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <div class="logo">KCF</div>
+        <div>
+          <h1 id="t_title">KCF Temperature Converter</h1>
+          <div class="sub" id="t_sub">Kelvin · Celsius · Fahrenheit — offline & installable</div>
+        </div>
+      </div>
+      <button class="langBtn" id="langBtn" type="button">FR</button>
+    </header>
+
+    <div class="grid">
+      <!-- Converter -->
+      <section class="card">
+        <div class="row" style="gap:12px">
+          <div style="flex:1.4">
+            <label id="t_enter">Enter temperature</label>
+            <input id="tempInput" inputmode="decimal" placeholder="e.g., 72" autocomplete="off" />
+            <div class="note" id="t_parseNote">Tip: you can type “72F”, “22 C”, or “295K”.</div>
+          </div>
+          <div style="flex:.8">
+            <label id="t_from">From</label>
+            <select id="fromUnit">
+              <option value="C">°C</option>
+              <option value="F">°F</option>
+              <option value="K">K</option>
+              <option value="AUTO">Auto</option>
+            </select>
+          </div>
+          <div style="flex:.8">
+            <label id="t_to">To</label>
+            <select id="toUnit">
+              <option value="F">°F</option>
+              <option value="C">°C</option>
+              <option value="K">K</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button type="button" id="swapBtn" class="secondary">⇄ <span id="t_swap">Swap</span></button>
+          <button type="button" id="copyBtn" class="secondary">⧉ <span id="t_copy">Copy</span></button>
+          <button type="button" id="clearBtn" class="ghost"><span id="t_clear">Clear</span></button>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <span class="pill" id="statusPill">● <span id="t_status">Ready</span></span>
+          <span class="pill">PWA: <span id="pwaStatus">…</span></span>
+          <span class="pill">Offline: <span id="offlineStatus">…</span></span>
+        </div>
+
+        <div class="resultBox" aria-live="polite">
+          <p class="big" id="mainResult">—</p>
+          <p class="small" id="allResults">—</p>
+          <p class="hint" id="t_hint">Converts instantly as you type. Tap a history item to reuse it.</p>
+        </div>
+      </section>
+
+      <!-- History -->
+      <aside class="card">
+        <div class="row" style="align-items:flex-end">
+          <div>
+            <h2 style="margin:0; font-size:16px" id="t_history">History</h2>
+            <div class="sub" id="t_historySub">Saved on this device only</div>
+          </div>
+          <div style="flex:.9">
+            <button type="button" id="clearHistoryBtn" class="secondary"><span id="t_clearHistory">Clear History</span></button>
+          </div>
+        </div>
+
+        <div class="historyList" id="historyList"></div>
+
+        <footer>
+          <div id="t_footerLeft">KCF Temp Converter PWA v1.0</div>
+          <div>© 2026 Glen Carruthers. All rights reserved.</div>
+        </footer>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+/* KCF Temperature Converter PWA v1.0
+   © 2026 Glen Carruthers. All rights reserved.
+*/
+
+/* ===========================
+   i18n strings (EN/FR)
+   =========================== */
+const I18N = {
+  en: {
+    title:"KCF Temperature Converter",
+    sub:"Kelvin · Celsius · Fahrenheit — offline & installable",
+    enter:"Enter temperature",
+    from:"From",
+    to:"To",
+    swap:"Swap",
+    copy:"Copy",
+    clear:"Clear",
+    status:"Ready",
+    hint:"Converts instantly as you type. Tap a history item to reuse it.",
+    parseNote:"Tip: you can type “72F”, “22 C”, or “295K”.",
+    history:"History",
+    historySub:"Saved on this device only",
+    clearHistory:"Clear History",
+    toastCopied:"Copied to clipboard",
+    toastNothing:"Nothing to copy yet",
+    toastBad:"Enter a valid number (example: 72, 22C, 295K)",
+    toastCleared:"Cleared",
+    toastHistCleared:"History cleared",
+    toastReused:"Loaded from history",
+    pwaYes:"installed/ready",
+    pwaNo:"not installed",
+    offlineYes:"offline-ready",
+    offlineNo:"online only"
+  },
+  fr: {
+    title:"Convertisseur de température KCF",
+    sub:"Kelvin · Celsius · Fahrenheit — hors ligne & installable",
+    enter:"Entrer la température",
+    from:"De",
+    to:"À",
+    swap:"Inverser",
+    copy:"Copier",
+    clear:"Effacer",
+    status:"Prêt",
+    hint:"Conversion instantanée pendant la saisie. Touchez un élément d’historique pour le réutiliser.",
+    parseNote:"Astuce : vous pouvez saisir « 72F », « 22 C » ou « 295K ».",
+    history:"Historique",
+    historySub:"Enregistré sur cet appareil seulement",
+    clearHistory:"Effacer l’historique",
+    toastCopied:"Copié dans le presse-papiers",
+    toastNothing:"Rien à copier pour l’instant",
+    toastBad:"Entrez un nombre valide (ex. : 72, 22C, 295K)",
+    toastCleared:"Effacé",
+    toastHistCleared:"Historique effacé",
+    toastReused:"Chargé depuis l’historique",
+    pwaYes:"installée/prête",
+    pwaNo:"non installée",
+    offlineYes:"hors ligne prêt",
+    offlineNo:"en ligne seulement"
+  }
+};
+
+let lang = localStorage.getItem("tempconv_lang") || "en";
+
+/* ===========================
+   Helpers
+   =========================== */
+const $ = (id)=>document.getElementById(id);
+
+function showToast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1400);
+}
+
+function setLang(newLang){
+  lang = newLang;
+  localStorage.setItem("tempconv_lang", lang);
+  const s = I18N[lang];
+
+  $("t_title").textContent = s.title;
+  $("t_sub").textContent = s.sub;
+  $("t_enter").textContent = s.enter;
+  $("t_from").textContent = s.from;
+  $("t_to").textContent = s.to;
+  $("t_swap").textContent = s.swap;
+  $("t_copy").textContent = s.copy;
+  $("t_clear").textContent = s.clear;
+  $("t_status").textContent = s.status;
+  $("t_hint").textContent = s.hint;
+  $("t_parseNote").textContent = s.parseNote;
+  $("t_history").textContent = s.history;
+  $("t_historySub").textContent = s.historySub;
+  $("t_clearHistory").textContent = s.clearHistory;
+
+  $("langBtn").textContent = (lang === "en") ? "FR" : "EN";
+
+  refreshStatusBadges();
+}
+
+function refreshStatusBadges(){
+  const s = I18N[lang];
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  $("pwaStatus").textContent = isStandalone ? s.pwaYes : s.pwaNo;
+
+  const swReady = !!navigator.serviceWorker && navigator.serviceWorker.controller;
+  $("offlineStatus").textContent = swReady ? s.offlineYes : s.offlineNo;
+}
+
+/* ===========================
+   Temperature math
+   =========================== */
+function cToF(c){ return (c * 9/5) + 32; }
+function fToC(f){ return (f - 32) * 5/9; }
+function cToK(c){ return c + 273.15; }
+function kToC(k){ return k - 273.15; }
+
+function roundSmart(x){
+  if (!isFinite(x)) return "—";
+  const ax = Math.abs(x);
+  if (ax >= 1000) return x.toFixed(1);
+  if (ax >= 100) return x.toFixed(2);
+  if (ax >= 10)  return x.toFixed(2);
+  return x.toFixed(3);
+}
+
+function normalizeUnit(u){
+  const U = (u || "").trim().toUpperCase();
+  if (U === "C" || U === "°C") return "C";
+  if (U === "F" || U === "°F") return "F";
+  if (U === "K" || U === "°K") return "K";
+  return null;
+}
+
+function parseInput(raw){
+  const txt = (raw || "").trim();
+  if (!txt) return { ok:false };
+
+  const m = txt.match(/^([+\-]?\d+(?:\.\d+)?)\s*([a-zA-Z°]*)\s*$/);
+  if (!m) return { ok:false };
+
+  const num = Number(m[1]);
+  if (!isFinite(num)) return { ok:false };
+
+  const unitToken = m[2] || "";
+  const unit = normalizeUnit(unitToken.replace("°","")) || null;
+
+  return { ok:true, value:num, typedUnit: unit };
+}
+
+function convert(value, from, to){
+  if (from === to) return value;
+
+  let c;
+  if (from === "C") c = value;
+  else if (from === "F") c = fToC(value);
+  else if (from === "K") c = kToC(value);
+  else return NaN;
+
+  if (to === "C") return c;
+  if (to === "F") return cToF(c);
+  if (to === "K") return cToK(c);
+
+  return NaN;
+}
+
+/* ===========================
+   History
+   =========================== */
+const HISTORY_KEY = "tempconv_history_v1";
+
+function loadHistory(){
+  try{ return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); }
+  catch{ return []; }
+}
+function saveHistory(items){
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+}
+function addHistory(entry){
+  const items = loadHistory();
+  const key = `${entry.raw}|${entry.from}|${entry.to}`;
+  const filtered = items.filter(x => `${x.raw}|${x.from}|${x.to}` !== key);
+  filtered.unshift(entry);
+  saveHistory(filtered.slice(0, 40));
+  renderHistory();
+}
+
+function renderHistory(){
+  const list = $("historyList");
+  const items = loadHistory();
+  list.innerHTML = "";
+
+  if (items.length === 0){
+    const empty = document.createElement("div");
+    empty.className = "hint";
+    empty.style.marginTop = "10px";
+    empty.textContent = (lang === "en") ? "No history yet." : "Aucun historique pour l’instant.";
+    list.appendChild(empty);
+    return;
+  }
+
+  items.forEach((it)=>{
+    const div = document.createElement("div");
+    div.className = "histItem";
+    div.tabIndex = 0;
+
+    const top = document.createElement("div");
+    top.className = "histTop";
+
+    const main = document.createElement("div");
+    main.className = "histMain";
+    main.textContent = `${it.raw}  →  ${it.main}`;
+
+    const meta = document.createElement("div");
+    meta.className = "histMeta";
+    meta.textContent = new Date(it.ts).toLocaleString();
+
+    top.appendChild(main);
+    top.appendChild(meta);
+
+    const sub = document.createElement("div");
+    sub.className = "histMeta";
+    sub.textContent = `${it.all}`;
+
+    div.appendChild(top);
+    div.appendChild(sub);
+
+    div.addEventListener("click", ()=>{
+      $("tempInput").value = it.raw;
+      $("fromUnit").value = it.from;
+      $("toUnit").value = it.to;
+      update();
+      showToast(I18N[lang].toastReused);
+    });
+
+    div.addEventListener("keydown", (e)=>{
+      if (e.key === "Enter" || e.key === " "){
+        e.preventDefault();
+        div.click();
+      }
+    });
+
+    list.appendChild(div);
+  });
+}
+
+/* ===========================
+   UI update logic
+   =========================== */
+let lastComputedText = "";
+
+function update(){
+  const raw = $("tempInput").value;
+  const parsed = parseInput(raw);
+
+  if (!parsed.ok){
+    $("mainResult").textContent = "—";
+    $("allResults").textContent = "—";
+    lastComputedText = "";
+    return;
+  }
+
+  let fromSel = $("fromUnit").value;
+  let from = parsed.typedUnit || (fromSel !== "AUTO" ? fromSel : "C");
+
+  let to = $("toUnit").value;
+  if (from === to){
+    to = (from === "C") ? "F" : "C";
+    $("toUnit").value = to;
+  }
+
+  const out = convert(parsed.value, from, to);
+  if (!isFinite(out)){
+    $("mainResult").textContent = "—";
+    $("allResults").textContent = "—";
+    lastComputedText = "";
+    return;
+  }
+
+  const main = `${roundSmart(out)} ${to === "K" ? "K" : "°" + to}`;
+  const otherUnits = ["C","F","K"].filter(u => u !== to);
+  const a = convert(parsed.value, from, otherUnits[0]);
+  const b = convert(parsed.value, from, otherUnits[1]);
+
+  const all = `${roundSmart(a)} ${otherUnits[0]==="K"?"K":"°"+otherUnits[0]}  •  ` +
+              `${roundSmart(b)} ${otherUnits[1]==="K"?"K":"°"+otherUnits[1]}`;
+
+  $("mainResult").textContent = main;
+  $("allResults").textContent =
+    `${(from==="K"?"K":"°"+from)} → ${(to==="K"?"K":"°"+to)}   |   ${all}`;
+
+  lastComputedText = `${parsed.value} ${(from==="K"?"K":"°"+from)} = ${main}   (${all})`;
+
+  addHistory({
+    raw: raw.trim(),
+    from,
+    to,
+    main,
+    all,
+    ts: Date.now()
+  });
+}
+
+function clearInput(){
+  $("tempInput").value = "";
+  $("mainResult").textContent = "—";
+  $("allResults").textContent = "—";
+  lastComputedText = "";
+  showToast(I18N[lang].toastCleared);
+}
+
+async function copyResult(){
+  if (!lastComputedText){
+    showToast(I18N[lang].toastNothing);
+    return;
+  }
+  try{
+    await navigator.clipboard.writeText(lastComputedText);
+    showToast(I18N[lang].toastCopied);
+  }catch{
+    const ta = document.createElement("textarea");
+    ta.value = lastComputedText;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast(I18N[lang].toastCopied);
+  }
+}
+
+function swapUnits(){
+  const from = $("fromUnit").value;
+  const to = $("toUnit").value;
+
+  if (from === "AUTO"){
+    $("fromUnit").value = to;
+    $("toUnit").value = "C";
+  } else {
+    $("fromUnit").value = to;
+    $("toUnit").value = from;
+  }
+  update();
+}
+
+function clearHistory(){
+  saveHistory([]);
+  renderHistory();
+  showToast(I18N[lang].toastHistCleared);
+}
+
+/* ===========================
+   Events
+   =========================== */
+$("langBtn").addEventListener("click", ()=> setLang(lang === "en" ? "fr" : "en"));
+$("tempInput").addEventListener("input", update);
+$("fromUnit").addEventListener("change", update);
+$("toUnit").addEventListener("change", update);
+
+$("swapBtn").addEventListener("click", swapUnits);
+$("copyBtn").addEventListener("click", copyResult);
+$("clearBtn").addEventListener("click", clearInput);
+$("clearHistoryBtn").addEventListener("click", clearHistory);
+
+$("tempInput").addEventListener("blur", ()=>{
+  const parsed = parseInput($("tempInput").value);
+  if ($("tempInput").value.trim() && !parsed.ok){
+    showToast(I18N[lang].toastBad);
+  }
+});
+
+/* ===========================
+   Service worker registration
+   =========================== */
+async function initSW(){
+  if (!("serviceWorker" in navigator)) return;
+  try{
+    await navigator.serviceWorker.register("./service-worker.js", { scope: "./" });
+    setTimeout(refreshStatusBadges, 600);
+  }catch{}
+}
+
+/* ===========================
+   Init
+   =========================== */
+setLang(lang);
+renderHistory();
+initSW();
+window.addEventListener("online", refreshStatusBadges);
+window.addEventListener("offline", refreshStatusBadges);
+</script>
+</body>
+</html>
